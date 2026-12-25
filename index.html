@@ -669,7 +669,6 @@
       <div class="modal-actions">
         <button class="btn-secondary" id="btnModalCancel" type="button">取消</button>
         <button class="btn-secondary" id="btnModalSave" type="button">仅预览</button>
-        <button class="btn-primary" id="btnModalSaveShare" type="button">保存并生成链接</button>
       </div>
     </div>
   </div>
@@ -747,7 +746,6 @@
       const btnShareLink = document.getElementById("btnShareLink");
       const btnReplay = document.getElementById("btnReplay");
       const creatorOnlyEls = document.querySelectorAll(".creator-only");
-      const btnModalSaveShare = document.getElementById("btnModalSaveShare");
       const shareModal = document.getElementById("shareModal");
       const btnShareClose = document.getElementById("btnShareClose");
       const shareLinkBox = document.getElementById("shareLinkBox");
@@ -2054,12 +2052,6 @@
         saveCustomInputs();
         closeModal();
         showToast("已更新贺卡文案，可点击「生成专属链接」分享 ✨");
-      });
-
-      btnModalSaveShare.addEventListener("click", () => {
-        saveCustomInputs();
-        closeModal();
-        openShareModal();
       });
 
       btnShareLink.addEventListener("click", openShareModal);
