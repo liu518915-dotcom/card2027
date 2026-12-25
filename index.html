@@ -954,19 +954,19 @@
         }
       }
 
-      // Immediately mute & pause Canon during the rope-pull and falling moment
+      // Immediately mute & freeze Canon (preserving exact canonStep) the instant the rope is touched/pulled
       function pauseCanonForPull() {
         canonPausedForPull = true;
         stopCanonBGM();
         if (canonGain && audioCtx) {
           const now = audioCtx.currentTime;
           canonGain.gain.cancelScheduledValues(now);
-          canonGain.gain.setValueAtTime(Math.max(0.001, canonGain.gain.value), now);
-          canonGain.gain.linearRampToValueAtTime(0.0001, now + 0.06);
+          canonGain.gain.setValueAtTime(Math.max(0.0001, canonGain.gain.value), now);
+          canonGain.gain.linearRampToValueAtTime(0.0001, now + 0.02);
         }
       }
 
-      // Smoothly resume Canon right when the 2027 balloons start generating & floating up
+      // Seamlessly resume Canon from the exact paused note right when the 2027 balloons appear
       function resumeCanonAfterPull() {
         canonPausedForPull = false;
         if (!state.soundEnabled) return;
@@ -975,7 +975,7 @@
           const now = audioCtx.currentTime;
           canonGain.gain.cancelScheduledValues(now);
           canonGain.gain.setValueAtTime(0.0001, now);
-          canonGain.gain.linearRampToValueAtTime(1.0, now + 0.45);
+          canonGain.gain.linearRampToValueAtTime(1.0, now + 0.30);
         }
         startCanonBGM();
       }
@@ -1030,7 +1030,7 @@
 
       // Auto-start Canon immediately on entry (including WeChat WeixinJSBridgeReady + getNetworkType unlock, with silent first-touch fallback)
       function tryAutoStartCanon() {
-        if (!state.soundEnabled || canonPausedForPull) return;
+        if (!state.soundEnabled || canonPausedForPull || state.isDragging || state.phase === "pulling" || state.phase === "falling") return;
         try {
           const ac = ensureAudio();
           if (ac && ac.state === "suspended" && typeof ac.resume === "function") {
@@ -1747,15 +1747,18 @@
       }
 
       function handlePointerDown(e) {
-        ensureAudio();
         const pt = getCanvasPoint(e);
 
         if (state.phase === "idle") {
+          // Immediately pause Canon the moment the user touches/drags the rope so ZERO Canon leaks during pull
+          pauseCanonForPull();
+          ensureAudio(true);
           state.isDragging = true;
           state.dragStartY = pt.y;
           state.dragOffset = 0;
           return;
         }
+        ensureAudio();
 
         if (state.phase === "balloons") {
           const eb = state.easterBear;
@@ -1802,8 +1805,10 @@
 
       pullHotspot.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
-        ensureAudio();
         if (state.phase === "idle") {
+          // Freeze & mute Canon immediately on rope grab; only rope-pull SFX will play until balloons rise
+          pauseCanonForPull();
+          ensureAudio(true);
           state.isDragging = true;
           state.dragStartY = e.clientY - canvas.getBoundingClientRect().top;
           state.dragOffset = 0;
