@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>2027 跨年小熊水彩互动贺卡</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <style>
     :root {
       --paper-bg: #EEEDE9;
@@ -352,6 +353,8 @@
 
     .modal-card {
       width: min(92vw, 390px);
+      max-height: 90vh;
+      overflow-y: auto;
       background: #FAF8F3;
       border-radius: 22px;
       padding: 20px;
@@ -478,6 +481,33 @@
       color: var(--ink-soft);
     }
 
+    .qr-card-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 4px 0 10px;
+    }
+
+    .qr-card-img {
+      width: min(72vw, 228px);
+      height: auto;
+      border-radius: 16px;
+      border: 1px solid rgba(212, 101, 89, 0.22);
+      box-shadow: 0 8px 22px rgba(74, 59, 50, 0.10);
+      background: #FAF8F3;
+      display: block;
+      -webkit-touch-callout: default;
+      user-select: auto;
+    }
+
+    .qr-hint {
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: var(--coral);
+      font-weight: 500;
+      text-align: center;
+    }
+
     .share-link-box {
       width: 100%;
       border: 1px solid rgba(74, 59, 50, 0.16);
@@ -491,8 +521,10 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       user-select: all;
       margin-bottom: 12px;
-      max-height: 92px;
+      max-height: 44px;
       overflow-y: auto;
+      font-size: 11px;
+      color: #8E7D71;
     }
 
     .share-note {
@@ -616,7 +648,7 @@
           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
           <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
         </svg>
-        生成专属链接
+        生成二维码
       </button>
 
       <button class="action-btn" id="btnReplay" type="button">
@@ -673,19 +705,22 @@
     </div>
   </div>
 
-  <!-- Share Generated Link Modal -->
+  <!-- Share Generated QR Code & Link Modal -->
   <div class="modal-backdrop" id="shareModal" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
       <div class="modal-title" id="shareModalTitle">
-        <span>专属 2027 贺卡链接已生成 ✨</span>
+        <span>专属 2027 贺卡二维码 ✨</span>
         <button class="modal-close" id="btnShareClose" type="button" aria-label="关闭">&times;</button>
       </div>
-      <p class="share-desc">把下面这条专属链接复制发给微信好友即可。对方点开就是你定制好的跨年贺卡，祝福语已自动锁定不可修改。</p>
+      <div class="qr-card-wrap">
+        <img class="qr-card-img" id="shareQrImg" alt="2027 跨年小熊专属贺卡二维码" />
+        <div class="qr-hint" id="qrHintText">长按上方二维码保存或发给微信好友，扫码即看 🧸</div>
+      </div>
       <div class="share-link-box" id="shareLinkBox" tabindex="0"></div>
-      <div class="share-note">提示：如果当前是在预览窗口测试，部署到你的网址（如 GitHub Pages）后，这里会自动生成你的正式永久链接。</div>
       <div class="modal-actions">
-        <button class="btn-secondary" id="btnPreviewRecipient" type="button">预览好友视角</button>
-        <button class="btn-primary" id="btnCopyShareLink" type="button">一键复制链接</button>
+        <button class="btn-secondary" id="btnPreviewRecipient" type="button">预览视角</button>
+        <button class="btn-secondary" id="btnCopyShareLink" type="button">复制链接</button>
+        <button class="btn-primary" id="btnDownloadQr" type="button">保存二维码</button>
       </div>
     </div>
   </div>
@@ -749,7 +784,10 @@
       const shareModal = document.getElementById("shareModal");
       const btnShareClose = document.getElementById("btnShareClose");
       const shareLinkBox = document.getElementById("shareLinkBox");
+      const shareQrImg = document.getElementById("shareQrImg");
+      const qrHintText = document.getElementById("qrHintText");
       const btnCopyShareLink = document.getElementById("btnCopyShareLink");
+      const btnDownloadQr = document.getElementById("btnDownloadQr");
       const btnPreviewRecipient = document.getElementById("btnPreviewRecipient");
       const previewBar = document.getElementById("previewBar");
       const btnExitPreview = document.getElementById("btnExitPreview");
@@ -1940,14 +1978,16 @@
         if (e.target === customModal) closeModal();
       });
 
-      // --- URL-Safe Base64 Codec for Zero-Backend Custom Share Links ---
+      // --- Compact URL-Safe Base64 Codec (keeps QR codes ultra-clean & fast to scan) ---
+      const DEFAULT_LIVE_URL = "https://liu518915-dotcom.github.io/card2027/";
+
       function encodeCardPayload(copyObj) {
-        const compact = {
-          t: copyObj.to,
-          p: copyObj.pre,
-          b: copyObj.body,
-          f: copyObj.from
-        };
+        const basePreset = PRESETS[state.currentStyle] || PRESETS.healing;
+        const compact = { s: state.currentStyle };
+        if (copyObj.to !== basePreset.to) compact.t = copyObj.to;
+        if (copyObj.pre !== basePreset.pre) compact.p = copyObj.pre;
+        if (copyObj.body !== basePreset.body) compact.b = copyObj.body;
+        if (copyObj.from !== basePreset.from) compact.f = copyObj.from;
         const json = JSON.stringify(compact);
         const bytes = new TextEncoder().encode(json);
         let bin = "";
@@ -1969,11 +2009,12 @@
           const json = new TextDecoder("utf-8").decode(bytes);
           const obj = JSON.parse(json);
           if (obj && typeof obj === "object") {
+            const base = (obj.s && PRESETS[obj.s]) ? PRESETS[obj.s] : PRESETS.healing;
             return {
-              to: typeof obj.t === "string" && obj.t.trim() ? obj.t.trim() : PRESETS.healing.to,
-              pre: typeof obj.p === "string" && obj.p.trim() ? obj.p.trim() : PRESETS.healing.pre,
-              body: typeof obj.b === "string" && obj.b.trim() ? obj.b.trim() : PRESETS.healing.body,
-              from: typeof obj.f === "string" && obj.f.trim() ? obj.f.trim() : PRESETS.healing.from
+              to: typeof obj.t === "string" && obj.t.trim() ? obj.t.trim() : base.to,
+              pre: typeof obj.p === "string" && obj.p.trim() ? obj.p.trim() : base.pre,
+              body: typeof obj.b === "string" && obj.b.trim() ? obj.b.trim() : base.body,
+              from: typeof obj.f === "string" && obj.f.trim() ? obj.f.trim() : base.from
             };
           }
         } catch (err) {
@@ -1986,8 +2027,8 @@
         const token = encodeCardPayload(state.copy);
         const rawHref = window.location.href || "";
         const base = rawHref.split("?")[0].split("#")[0];
-        if (!base || base.startsWith("about:") || base.startsWith("blob:") || base.startsWith("data:")) {
-          return `https://your-site.github.io/card2027/?c=${token}`;
+        if (!base || base.startsWith("about:") || base.startsWith("blob:") || base.startsWith("data:") || base.startsWith("file:")) {
+          return `${DEFAULT_LIVE_URL}?c=${token}`;
         }
         return `${base}?c=${token}`;
       }
@@ -2026,9 +2067,94 @@
         return ok;
       }
 
+      function renderQrGiftCardDataUrl(url) {
+        if (typeof window.qrcode !== "function") return null;
+        try {
+          const qr = window.qrcode(0, "L");
+          qr.addData(url, "Byte");
+          qr.make();
+          const count = qr.getModuleCount();
+
+          // Exact integer module sizing (zero fractional blur or fat-pixel bleeding) + 4-module pure white quiet zone
+          const quietMods = 4;
+          const totalMods = count + quietMods * 2;
+          const modSize = Math.max(4, Math.floor(460 / totalMods));
+          const qrBoxSize = totalMods * modSize;
+
+          const cw = Math.max(540, qrBoxSize + 80);
+          const ch = qrBoxSize + 230;
+          const off = document.createElement("canvas");
+          off.width = cw;
+          off.height = ch;
+          const c = off.getContext("2d");
+          c.imageSmoothingEnabled = false;
+
+          // Warm cream watercolor card backdrop
+          c.fillStyle = "#FAF8F3";
+          c.fillRect(0, 0, cw, ch);
+
+          // Delicate coral inner frame
+          c.strokeStyle = "rgba(212, 101, 89, 0.28)";
+          c.lineWidth = 3;
+          c.strokeRect(18, 18, cw - 36, ch - 36);
+
+          // Top title
+          c.fillStyle = "#D46559";
+          c.font = '700 22px "PingFang SC", "Noto Serif SC", sans-serif';
+          c.textAlign = "center";
+          c.fillText("✦ 2027 跨年小熊互动贺卡 ✦", cw / 2, 64);
+
+          // Pure white quiet-zone box with exact integer coordinates
+          const qrBoxX = Math.floor((cw - qrBoxSize) / 2);
+          const qrBoxY = 86;
+          c.fillStyle = "#FFFFFF";
+          c.fillRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
+
+          // Pure crisp black modules for instant WeChat / camera recognition
+          c.fillStyle = "#000000";
+          const startX = qrBoxX + quietMods * modSize;
+          const startY = qrBoxY + quietMods * modSize;
+          for (let r = 0; r < count; r++) {
+            for (let col = 0; col < count; col++) {
+              if (qr.isDark(r, col)) {
+                c.fillRect(startX + col * modSize, startY + r * modSize, modSize, modSize);
+              }
+            }
+          }
+
+          // Recipient line + scan prompt
+          const textBaseY = qrBoxY + qrBoxSize + 44;
+          c.fillStyle = "#4A3B32";
+          c.font = '600 22px "PingFang SC", "Noto Serif SC", sans-serif';
+          const toLabel = (state.copy.to || "To 亲爱的你：").slice(0, 18);
+          c.fillText(toLabel, cw / 2, textBaseY);
+
+          c.fillStyle = "#8A786B";
+          c.font = '500 18px "PingFang SC", sans-serif';
+          c.fillText("微信长按识别二维码 · 拆开你的新年祝福", cw / 2, textBaseY + 38);
+
+          c.fillStyle = "#B39F90";
+          c.font = '500 15px "PingFang SC", sans-serif';
+          c.fillText((state.copy.from || "").slice(0, 20), cw / 2, textBaseY + 70);
+
+          return off.toDataURL("image/png");
+        } catch (err) {
+          return null;
+        }
+      }
+
       function openShareModal() {
         const url = buildShareUrl();
         shareLinkBox.textContent = url;
+        const qrDataUrl = renderQrGiftCardDataUrl(url);
+        if (qrDataUrl) {
+          shareQrImg.src = qrDataUrl;
+          shareQrImg.style.display = "block";
+          qrHintText.textContent = "长按上方二维码保存或发给微信好友，扫码即看 🧸";
+        } else {
+          shareQrImg.style.display = "none";
+          qrHintText.textContent = "当前网络未加载二维码组件，可直接点击下方「复制链接」分享";
+        }
         shareModal.classList.add("open");
         shareModal.setAttribute("aria-hidden", "false");
       }
@@ -2065,6 +2191,24 @@
         copyTextSafe(url).then(() => {
           showToast("专属链接已复制，快发给微信好友吧 ✨");
         });
+      });
+
+      btnDownloadQr.addEventListener("click", () => {
+        if (!shareQrImg.src || shareQrImg.style.display === "none") {
+          showToast("二维码暂未就绪，请先复制链接分享");
+          return;
+        }
+        try {
+          const a = document.createElement("a");
+          a.href = shareQrImg.src;
+          a.download = "2027跨年小熊贺卡二维码.png";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast("二维码卡片已开始保存（微信内也可长按图片保存）✨");
+        } catch (e) {
+          showToast("请直接长按上方二维码图片保存发送 ✨");
+        }
       });
 
       btnPreviewRecipient.addEventListener("click", () => {
