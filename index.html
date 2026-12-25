@@ -454,6 +454,87 @@
       font-family: inherit;
     }
 
+    .action-btn-primary {
+      border-color: rgba(212, 101, 89, 0.4);
+      background: var(--coral);
+      color: #FFFDF9;
+      box-shadow: 0 3px 10px rgba(212, 101, 89, 0.28);
+    }
+
+    .action-btn-primary:hover {
+      background: #C8574B;
+      border-color: #C8574B;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Share Link Modal Extras */
+    .share-desc {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink-soft);
+    }
+
+    .share-link-box {
+      width: 100%;
+      border: 1px solid rgba(74, 59, 50, 0.16);
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 10px 11px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink-dark);
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      user-select: all;
+      margin-bottom: 12px;
+      max-height: 92px;
+      overflow-y: auto;
+    }
+
+    .share-note {
+      font-size: 11.5px;
+      color: #8E7D71;
+      background: rgba(212, 101, 89, 0.08);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    /* Preview Mode Return Pill (only shown when creator previews recipient view) */
+    .preview-bar {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 75;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(74, 59, 50, 0.92);
+      color: #FFFDF9;
+      padding: 7px 12px 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(45, 34, 28, 0.22);
+    }
+
+    .preview-bar button {
+      border: none;
+      background: var(--coral);
+      color: #FFFDF9;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
     /* Small Toast */
     .toast {
       position: fixed;
@@ -515,19 +596,27 @@
       </div>
     </div>
 
-    <div class="control-dock">
-      <div class="pill-group" role="tablist" aria-label="贺卡话术风格">
+    <div class="control-dock" id="controlDock">
+      <div class="pill-group creator-only" role="tablist" aria-label="贺卡话术风格">
         <button class="style-btn active" data-style="healing" type="button">温柔治愈</button>
         <button class="style-btn" data-style="playful" type="button">俏皮可爱</button>
         <button class="style-btn" data-style="romantic" type="button">浪漫走心</button>
       </div>
 
-      <button class="action-btn" id="btnCustomize" type="button">
+      <button class="action-btn creator-only" id="btnCustomize" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 20h9"></path>
           <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
         </svg>
         定制文字
+      </button>
+
+      <button class="action-btn action-btn-primary creator-only" id="btnShareLink" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+        生成专属链接
       </button>
 
       <button class="action-btn" id="btnReplay" type="button">
@@ -549,7 +638,7 @@
           <line x1="23" y1="9" x2="17" y2="15"></line>
           <line x1="17" y1="9" x2="23" y2="15"></line>
         </svg>
-        <span id="soundLabel">音效</span>
+        <span id="soundLabel">卡农</span>
       </button>
     </div>
   </div>
@@ -579,9 +668,32 @@
       </div>
       <div class="modal-actions">
         <button class="btn-secondary" id="btnModalCancel" type="button">取消</button>
-        <button class="btn-primary" id="btnModalSave" type="button">应用到贺卡</button>
+        <button class="btn-secondary" id="btnModalSave" type="button">仅预览</button>
+        <button class="btn-primary" id="btnModalSaveShare" type="button">保存并生成链接</button>
       </div>
     </div>
+  </div>
+
+  <!-- Share Generated Link Modal -->
+  <div class="modal-backdrop" id="shareModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+      <div class="modal-title" id="shareModalTitle">
+        <span>专属 2027 贺卡链接已生成 ✨</span>
+        <button class="modal-close" id="btnShareClose" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <p class="share-desc">把下面这条专属链接复制发给微信好友即可。对方点开就是你定制好的跨年贺卡，祝福语已自动锁定不可修改。</p>
+      <div class="share-link-box" id="shareLinkBox" tabindex="0"></div>
+      <div class="share-note">提示：如果当前是在预览窗口测试，部署到你的网址（如 GitHub Pages）后，这里会自动生成你的正式永久链接。</div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btnPreviewRecipient" type="button">预览好友视角</button>
+        <button class="btn-primary" id="btnCopyShareLink" type="button">一键复制链接</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview-bar is-hidden" id="previewBar">
+    <span>当前为好友收礼视角（祝福语已锁定）</span>
+    <button id="btnExitPreview" type="button">返回制作</button>
   </div>
 
   <div class="toast" id="toast">已更新贺卡文案 ✨</div>
@@ -632,7 +744,17 @@
       const displayFrom = document.getElementById("displayFrom");
       const styleButtons = document.querySelectorAll(".style-btn");
       const btnCustomize = document.getElementById("btnCustomize");
+      const btnShareLink = document.getElementById("btnShareLink");
       const btnReplay = document.getElementById("btnReplay");
+      const creatorOnlyEls = document.querySelectorAll(".creator-only");
+      const btnModalSaveShare = document.getElementById("btnModalSaveShare");
+      const shareModal = document.getElementById("shareModal");
+      const btnShareClose = document.getElementById("btnShareClose");
+      const shareLinkBox = document.getElementById("shareLinkBox");
+      const btnCopyShareLink = document.getElementById("btnCopyShareLink");
+      const btnPreviewRecipient = document.getElementById("btnPreviewRecipient");
+      const previewBar = document.getElementById("previewBar");
+      const btnExitPreview = document.getElementById("btnExitPreview");
       const btnSound = document.getElementById("btnSound");
       const iconSoundOn = document.getElementById("iconSoundOn");
       const iconSoundOff = document.getElementById("iconSoundOff");
@@ -661,6 +783,8 @@
         isDragging: false,
         dragStartY: 0,
         soundEnabled: true,
+        isLockedMode: false,
+        isPreviewingRecipient: false,
         currentStyle: "healing",
         copy: { ...PRESETS.healing },
         fallingBears: [],
@@ -671,100 +795,186 @@
         blessingShown: false
       };
 
-      // --- Web Audio API Synthesizer (Warm Music Box + Foley) ---
+      // --- Web Audio API Synthesizer: Pachelbel's Canon in D (卡农) Music-Box BGM + D-Major Chimes ---
       let audioCtx = null;
+      let masterGain = null;
+      let canonTimer = null;
+      let canonRunning = false;
+      let canonStep = 0;
+
+      const NOTE = {
+        F2: 92.50, G2: 98.00, A2: 110.00, B2: 123.47,
+        D3: 146.83, E3: 164.81, Fs3: 185.00, G3: 196.00, A3: 220.00, B3: 246.94, Cs4: 277.18,
+        D4: 293.66, E4: 329.63, Fs4: 369.99, G4: 392.00, A4: 440.00, B4: 493.88, Cs5: 554.37,
+        D5: 587.33, E5: 659.25, Fs5: 739.99, G5: 783.99, A5: 880.00, B5: 987.77, Cs6: 1108.73, D6: 1174.66
+      };
+
+      // 8-chord Canon in D progression (each chord = 4 eighth-note steps)
+      const CANON_CHORDS = [
+        { bass: NOTE.D3, arp: [NOTE.D4, NOTE.Fs4, NOTE.A4, NOTE.Fs4] },  // D
+        { bass: NOTE.A2, arp: [NOTE.A3, NOTE.Cs4, NOTE.E4, NOTE.Cs4] },  // A
+        { bass: NOTE.B2, arp: [NOTE.B3, NOTE.D4, NOTE.Fs4, NOTE.D4] },   // Bm
+        { bass: NOTE.F2, arp: [NOTE.A3, NOTE.Cs4, NOTE.Fs4, NOTE.Cs4] }, // F#m
+        { bass: NOTE.G2, arp: [NOTE.G3, NOTE.B3, NOTE.D4, NOTE.B3] },    // G
+        { bass: NOTE.D3, arp: [NOTE.A3, NOTE.D4, NOTE.Fs4, NOTE.D4] },   // D
+        { bass: NOTE.G2, arp: [NOTE.B3, NOTE.D4, NOTE.G4, NOTE.D4] },    // G
+        { bass: NOTE.A2, arp: [NOTE.A3, NOTE.Cs4, NOTE.E4, NOTE.A4] }    // A
+      ];
+
+      // 2-cycle (64 eighth-note steps) classic Canon in D melody:
+      // Cycle 1: serene iconic long notes | Cycle 2: flowing romantic eighth-note melody
+      const CANON_MELODY = [
+        // Cycle 1 (steps 0..31)
+        NOTE.Fs5, 0, 0, 0,
+        NOTE.E5,  0, 0, 0,
+        NOTE.D5,  0, 0, 0,
+        NOTE.Cs5, 0, 0, 0,
+        NOTE.B4,  0, 0, 0,
+        NOTE.A4,  0, 0, 0,
+        NOTE.B4,  0, 0, 0,
+        NOTE.Cs5, 0, 0, 0,
+        // Cycle 2 (steps 32..63)
+        NOTE.Fs5, NOTE.D5,  NOTE.E5,  NOTE.Fs5,
+        NOTE.E5,  NOTE.Cs5, NOTE.A4,  NOTE.Cs5,
+        NOTE.D5,  NOTE.B4,  NOTE.D5,  NOTE.Fs5,
+        NOTE.Cs5, NOTE.A4,  NOTE.Cs5, NOTE.Fs5,
+        NOTE.G5,  NOTE.Fs5, NOTE.E5,  NOTE.G5,
+        NOTE.Fs5, NOTE.E5,  NOTE.D5,  NOTE.Fs5,
+        NOTE.B4,  NOTE.D5,  NOTE.G5,  NOTE.Fs5,
+        NOTE.E5,  NOTE.D5,  NOTE.Cs5, NOTE.E5
+      ];
 
       function ensureAudio() {
         if (!state.soundEnabled) return null;
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) audioCtx = new AC();
+          if (AC) {
+            audioCtx = new AC();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.85;
+            masterGain.connect(audioCtx.destination);
+          }
         }
         if (audioCtx && audioCtx.state === "suspended") {
           audioCtx.resume().catch(() => {});
         }
+        if (audioCtx && state.soundEnabled && !canonRunning) {
+          startCanonBGM();
+        }
         return audioCtx;
+      }
+
+      function playMusicBoxNote(freq, startOffset, duration, gainPeak, isBass) {
+        if (!audioCtx || !masterGain || !state.soundEnabled || !freq) return;
+        const now = audioCtx.currentTime + (startOffset || 0);
+        const osc = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const g2 = audioCtx.createGain();
+
+        osc.type = "sine";
+        osc2.type = isBass ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        const attack = isBass ? 0.04 : 0.015;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainPeak || 0.08, now + attack);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration || 1.2));
+
+        g2.gain.setValueAtTime(isBass ? 0.14 : 0.18, now);
+
+        osc.connect(gain);
+        osc2.connect(g2);
+        g2.connect(gain);
+        gain.connect(masterGain);
+
+        osc.start(now);
+        osc2.start(now);
+        osc.stop(now + (duration || 1.2) + 0.06);
+        osc2.stop(now + (duration || 1.2) + 0.06);
+      }
+
+      function tickCanonStep() {
+        if (!state.soundEnabled || !audioCtx || audioCtx.state !== "running") return;
+        const stepInCycle = canonStep % 64;
+        const chordIdx = Math.floor((stepInCycle % 32) / 4);
+        const subStep = stepInCycle % 4;
+        const chord = CANON_CHORDS[chordIdx];
+
+        // Warm soft ground bass on beat 1 of each chord
+        if (subStep === 0) {
+          playMusicBoxNote(chord.bass, 0, 1.85, 0.068, true);
+        }
+
+        // Gentle music-box harp arpeggio accompaniment
+        const arpNote = chord.arp[subStep];
+        if (arpNote) {
+          playMusicBoxNote(arpNote, 0.01, 1.05, 0.036, false);
+        }
+
+        // Iconic Canon in D melody voice
+        const melNote = CANON_MELODY[stepInCycle];
+        if (melNote) {
+          const isLong = stepInCycle < 32;
+          playMusicBoxNote(melNote, 0, isLong ? 1.85 : 0.92, isLong ? 0.085 : 0.075, false);
+        }
+
+        canonStep++;
+      }
+
+      function startCanonBGM() {
+        if (canonRunning || !state.soundEnabled) return;
+        canonRunning = true;
+        if (canonTimer) clearInterval(canonTimer);
+        // Gentle 72 BPM eighth-note pulse (~416ms per step)
+        tickCanonStep();
+        canonTimer = setInterval(tickCanonStep, 416);
+      }
+
+      function stopCanonBGM() {
+        canonRunning = false;
+        if (canonTimer) {
+          clearInterval(canonTimer);
+          canonTimer = null;
+        }
       }
 
       function playChime(freq, startOffset, duration, gainPeak) {
         const ac = ensureAudio();
         if (!ac) return;
-        const now = ac.currentTime + (startOffset || 0);
-        const osc = ac.createOscillator();
-        const osc2 = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = "sine";
-        osc2.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now);
-        osc2.frequency.setValueAtTime(freq * 2, now);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(gainPeak || 0.12, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration || 0.7));
-
-        const g2 = ac.createGain();
-        g2.gain.setValueAtTime(0.22, now);
-
-        osc.connect(gain);
-        osc2.connect(g2);
-        g2.connect(gain);
-        gain.connect(ac.destination);
-
-        osc.start(now);
-        osc2.start(now);
-        osc.stop(now + (duration || 0.7) + 0.05);
-        osc2.stop(now + (duration || 0.7) + 0.05);
+        playMusicBoxNote(freq, startOffset, duration || 0.75, gainPeak || 0.085, false);
       }
 
       function playPullSnapSound() {
-        const ac = ensureAudio();
-        if (!ac) return;
-        const now = ac.currentTime;
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(240, now);
-        osc.frequency.exponentialRampToValueAtTime(520, now + 0.18);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.11, now + 0.06);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        osc.connect(gain);
-        gain.connect(ac.destination);
-        osc.start(now);
-        osc.stop(now + 0.24);
-
-        playChime(880, 0.22, 0.45, 0.11);
-        playChime(1046.5, 0.30, 0.55, 0.09);
+        // Soft D-major harp glissando flourish that blends smoothly with Canon in D
+        const notes = [NOTE.D5, NOTE.Fs5, NOTE.A5];
+        notes.forEach((f, idx) => playChime(f, idx * 0.08, 0.65, 0.075));
       }
 
       function playFallSound() {
-        const notes = [783.99, 659.25, 587.33, 523.25, 440.0, 392.0];
-        notes.forEach((f, idx) => {
-          playChime(f, idx * 0.11, 0.48, 0.07);
-        });
+        // Gentle descending D-major shimmer
+        const notes = [NOTE.A5, NOTE.Fs5, NOTE.E5, NOTE.D5];
+        notes.forEach((f, idx) => playChime(f, idx * 0.12, 0.55, 0.055));
       }
 
       function playBalloonMelody() {
-        const melody = [
-          [523.25, 0.0],
-          [587.33, 0.22],
-          [659.25, 0.44],
-          [783.99, 0.68],
-          [1046.5, 0.96],
-          [880.0, 1.32],
-          [783.99, 1.62],
-          [1046.5, 1.98]
-        ];
-        melody.forEach(([f, t]) => {
-          playChime(f, t, 1.1, 0.085);
-        });
+        // Subtle uplifting D-major sparkle chord as 2027 balloons rise (Canon BGM keeps flowing underneath!)
+        const notes = [NOTE.D5, NOTE.Fs5, NOTE.A5, NOTE.D6];
+        notes.forEach((f, idx) => playChime(f, idx * 0.16, 1.1, 0.065));
       }
 
       function playPopNote() {
-        const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
-        const f = pentatonic[Math.floor(Math.random() * pentatonic.length)];
-        playChime(f, 0, 0.65, 0.11);
+        // D-major pentatonic bell notes so tapping balloons harmonizes with Canon in D
+        const dPentatonic = [NOTE.D5, NOTE.E5, NOTE.Fs5, NOTE.A5, NOTE.B5, NOTE.D6];
+        const f = dPentatonic[Math.floor(Math.random() * dPentatonic.length)];
+        playChime(f, 0, 0.75, 0.09);
       }
+
+      // Auto-unlock Canon BGM on WeChat WebView when ready
+      document.addEventListener("WeixinJSBridgeReady", () => {
+        if (state.soundEnabled) ensureAudio();
+      }, false);
 
       // --- Image Loading ---
       const images = {
@@ -1004,7 +1214,21 @@
           ctx.strokeStyle = "rgba(154, 190, 162, 0.58)";
           ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.roundRect(-14, -10, 28, 30, 5);
+          if (typeof ctx.roundRect === "function") {
+            ctx.roundRect(-14, -10, 28, 30, 5);
+          } else {
+            const x = -14, y = -10, rw = 28, rh = 30, rr = 5;
+            ctx.moveTo(x + rr, y);
+            ctx.lineTo(x + rw - rr, y);
+            ctx.quadraticCurveTo(x + rw, y, x + rw, y + rr);
+            ctx.lineTo(x + rw, y + rh - rr);
+            ctx.quadraticCurveTo(x + rw, y + rh, x + rw - rr, y + rh);
+            ctx.lineTo(x + rr, y + rh);
+            ctx.quadraticCurveTo(x, y + rh, x, y + rh - rr);
+            ctx.lineTo(x, y + rr);
+            ctx.quadraticCurveTo(x, y, x + rr, y);
+            ctx.closePath();
+          }
           ctx.fill();
           ctx.stroke();
           ctx.beginPath();
@@ -1542,10 +1766,12 @@
         btnSound.setAttribute("aria-pressed", String(state.soundEnabled));
         iconSoundOn.style.display = state.soundEnabled ? "block" : "none";
         iconSoundOff.style.display = state.soundEnabled ? "none" : "block";
-        soundLabel.textContent = state.soundEnabled ? "音效" : "静音";
+        soundLabel.textContent = state.soundEnabled ? "卡农" : "静音";
         if (state.soundEnabled) {
           ensureAudio();
-          playChime(783.99, 0, 0.35, 0.08);
+          startCanonBGM();
+        } else {
+          stopCanonBGM();
         }
       });
 
@@ -1570,7 +1796,105 @@
         if (e.target === customModal) closeModal();
       });
 
-      btnModalSave.addEventListener("click", () => {
+      // --- URL-Safe Base64 Codec for Zero-Backend Custom Share Links ---
+      function encodeCardPayload(copyObj) {
+        const compact = {
+          t: copyObj.to,
+          p: copyObj.pre,
+          b: copyObj.body,
+          f: copyObj.from
+        };
+        const json = JSON.stringify(compact);
+        const bytes = new TextEncoder().encode(json);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) {
+          bin += String.fromCharCode(bytes[i]);
+        }
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function decodeCardPayload(token) {
+        try {
+          let b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+          }
+          const json = new TextDecoder("utf-8").decode(bytes);
+          const obj = JSON.parse(json);
+          if (obj && typeof obj === "object") {
+            return {
+              to: typeof obj.t === "string" && obj.t.trim() ? obj.t.trim() : PRESETS.healing.to,
+              pre: typeof obj.p === "string" && obj.p.trim() ? obj.p.trim() : PRESETS.healing.pre,
+              body: typeof obj.b === "string" && obj.b.trim() ? obj.b.trim() : PRESETS.healing.body,
+              from: typeof obj.f === "string" && obj.f.trim() ? obj.f.trim() : PRESETS.healing.from
+            };
+          }
+        } catch (err) {
+          return null;
+        }
+        return null;
+      }
+
+      function buildShareUrl() {
+        const token = encodeCardPayload(state.copy);
+        const rawHref = window.location.href || "";
+        const base = rawHref.split("?")[0].split("#")[0];
+        if (!base || base.startsWith("about:") || base.startsWith("blob:") || base.startsWith("data:")) {
+          return `https://your-site.github.io/card2027/?c=${token}`;
+        }
+        return `${base}?c=${token}`;
+      }
+
+      function updateModeUI() {
+        const hideCreator = state.isLockedMode || state.isPreviewingRecipient;
+        creatorOnlyEls.forEach((el) => {
+          el.classList.toggle("is-hidden", hideCreator);
+        });
+        previewBar.classList.toggle("is-hidden", !state.isPreviewingRecipient);
+      }
+
+      function copyTextSafe(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function openShareModal() {
+        const url = buildShareUrl();
+        shareLinkBox.textContent = url;
+        shareModal.classList.add("open");
+        shareModal.setAttribute("aria-hidden", "false");
+      }
+
+      function closeShareModal() {
+        shareModal.classList.remove("open");
+        shareModal.setAttribute("aria-hidden", "true");
+      }
+
+      function saveCustomInputs() {
         state.copy = {
           to: inputTo.value.trim() || PRESETS[state.currentStyle].to,
           pre: inputPre.value.trim() || PRESETS[state.currentStyle].pre,
@@ -1578,9 +1902,66 @@
           from: inputFrom.value.trim() || PRESETS[state.currentStyle].from
         };
         applyCopyToDOM();
+      }
+
+      btnModalSave.addEventListener("click", () => {
+        saveCustomInputs();
         closeModal();
-        showToast("已更新专属祝福文案 ✨");
+        showToast("已更新贺卡文案，可点击「生成专属链接」分享 ✨");
       });
+
+      btnModalSaveShare.addEventListener("click", () => {
+        saveCustomInputs();
+        closeModal();
+        openShareModal();
+      });
+
+      btnShareLink.addEventListener("click", openShareModal);
+      btnShareClose.addEventListener("click", closeShareModal);
+      shareModal.addEventListener("click", (e) => {
+        if (e.target === shareModal) closeShareModal();
+      });
+
+      btnCopyShareLink.addEventListener("click", () => {
+        const url = shareLinkBox.textContent.trim();
+        copyTextSafe(url).then(() => {
+          showToast("专属链接已复制，快发给微信好友吧 ✨");
+        });
+      });
+
+      btnPreviewRecipient.addEventListener("click", () => {
+        closeShareModal();
+        state.isPreviewingRecipient = true;
+        updateModeUI();
+        resetCard();
+        showToast("已进入好友收礼视角，拉绳体验吧 🎈");
+      });
+
+      btnExitPreview.addEventListener("click", () => {
+        state.isPreviewingRecipient = false;
+        updateModeUI();
+        showToast("已返回制作模式");
+      });
+
+      function parseInitialUrlMode() {
+        try {
+          const params = new URLSearchParams(window.location.search || "");
+          let token = params.get("c");
+          if (!token && window.location.hash && window.location.hash.startsWith("#c=")) {
+            token = window.location.hash.slice(3);
+          }
+          if (token) {
+            const decoded = decodeCardPayload(token);
+            if (decoded) {
+              state.copy = decoded;
+              state.isLockedMode = true;
+            }
+          }
+        } catch (err) {
+          state.isLockedMode = false;
+        }
+        updateModeUI();
+      }
 
       // --- Init ---
       window.addEventListener("resize", () => {
@@ -1605,6 +1986,7 @@
       });
 
       window.onload = function () {
+        parseInitialUrlMode();
         resizeCanvas();
         applyCopyToDOM();
         if (animFrameId) cancelAnimationFrame(animFrameId);
