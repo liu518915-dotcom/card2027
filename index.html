@@ -795,11 +795,14 @@
         blessingShown: false
       };
 
-      // --- Web Audio API Synthesizer: Pachelbel's Canon in D (卡农) Music-Box BGM + D-Major Chimes ---
+      // --- Web Audio API Synthesizer: Pachelbel's Canon in D (卡农) Music-Box BGM + Tactile Rope-Pull SFX ---
       let audioCtx = null;
       let masterGain = null;
+      let canonGain = null;
+      let sfxGain = null;
       let canonTimer = null;
       let canonRunning = false;
+      let canonPausedForPull = false;
       let canonStep = 0;
 
       const NOTE = {
@@ -844,28 +847,37 @@
         NOTE.E5,  NOTE.D5,  NOTE.Cs5, NOTE.E5
       ];
 
-      function ensureAudio() {
+      function ensureAudio(skipAutoStartCanon) {
         if (!state.soundEnabled) return null;
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) {
             audioCtx = new AC();
             masterGain = audioCtx.createGain();
-            masterGain.gain.value = 0.85;
+            masterGain.gain.value = 0.88;
             masterGain.connect(audioCtx.destination);
+
+            canonGain = audioCtx.createGain();
+            canonGain.gain.value = 1.0;
+            canonGain.connect(masterGain);
+
+            sfxGain = audioCtx.createGain();
+            sfxGain.gain.value = 1.0;
+            sfxGain.connect(masterGain);
           }
         }
         if (audioCtx && audioCtx.state === "suspended") {
           audioCtx.resume().catch(() => {});
         }
-        if (audioCtx && state.soundEnabled && !canonRunning) {
+        if (audioCtx && state.soundEnabled && !canonRunning && !canonPausedForPull && !skipAutoStartCanon) {
           startCanonBGM();
         }
         return audioCtx;
       }
 
-      function playMusicBoxNote(freq, startOffset, duration, gainPeak, isBass) {
-        if (!audioCtx || !masterGain || !state.soundEnabled || !freq) return;
+      function playMusicBoxNote(freq, startOffset, duration, gainPeak, isBass, targetNode) {
+        const dest = targetNode || canonGain;
+        if (!audioCtx || !dest || !state.soundEnabled || !freq) return;
         const now = audioCtx.currentTime + (startOffset || 0);
         const osc = audioCtx.createOscillator();
         const osc2 = audioCtx.createOscillator();
@@ -887,7 +899,7 @@
         osc.connect(gain);
         osc2.connect(g2);
         g2.connect(gain);
-        gain.connect(masterGain);
+        gain.connect(dest);
 
         osc.start(now);
         osc2.start(now);
@@ -896,38 +908,40 @@
       }
 
       function tickCanonStep() {
-        if (!state.soundEnabled || !audioCtx || audioCtx.state !== "running") return;
+        if (!state.soundEnabled || canonPausedForPull || !audioCtx || audioCtx.state !== "running") return;
         const stepInCycle = canonStep % 64;
         const chordIdx = Math.floor((stepInCycle % 32) / 4);
         const subStep = stepInCycle % 4;
         const chord = CANON_CHORDS[chordIdx];
 
-        // Warm soft ground bass on beat 1 of each chord
         if (subStep === 0) {
-          playMusicBoxNote(chord.bass, 0, 1.85, 0.068, true);
+          playMusicBoxNote(chord.bass, 0, 1.85, 0.068, true, canonGain);
         }
 
-        // Gentle music-box harp arpeggio accompaniment
         const arpNote = chord.arp[subStep];
         if (arpNote) {
-          playMusicBoxNote(arpNote, 0.01, 1.05, 0.036, false);
+          playMusicBoxNote(arpNote, 0.01, 1.05, 0.036, false, canonGain);
         }
 
-        // Iconic Canon in D melody voice
         const melNote = CANON_MELODY[stepInCycle];
         if (melNote) {
           const isLong = stepInCycle < 32;
-          playMusicBoxNote(melNote, 0, isLong ? 1.85 : 0.92, isLong ? 0.085 : 0.075, false);
+          playMusicBoxNote(melNote, 0, isLong ? 1.85 : 0.92, isLong ? 0.085 : 0.075, false, canonGain);
         }
 
         canonStep++;
       }
 
       function startCanonBGM() {
-        if (canonRunning || !state.soundEnabled) return;
+        if (canonRunning || canonPausedForPull || !state.soundEnabled) return;
         canonRunning = true;
+        if (canonGain && audioCtx) {
+          const now = audioCtx.currentTime;
+          canonGain.gain.cancelScheduledValues(now);
+          canonGain.gain.setValueAtTime(Math.max(0.001, canonGain.gain.value), now);
+          canonGain.gain.linearRampToValueAtTime(1.0, now + 0.25);
+        }
         if (canonTimer) clearInterval(canonTimer);
-        // Gentle 72 BPM eighth-note pulse (~416ms per step)
         tickCanonStep();
         canonTimer = setInterval(tickCanonStep, 416);
       }
@@ -940,41 +954,108 @@
         }
       }
 
+      // Immediately mute & pause Canon during the rope-pull and falling moment
+      function pauseCanonForPull() {
+        canonPausedForPull = true;
+        stopCanonBGM();
+        if (canonGain && audioCtx) {
+          const now = audioCtx.currentTime;
+          canonGain.gain.cancelScheduledValues(now);
+          canonGain.gain.setValueAtTime(Math.max(0.001, canonGain.gain.value), now);
+          canonGain.gain.linearRampToValueAtTime(0.0001, now + 0.06);
+        }
+      }
+
+      // Smoothly resume Canon right when the 2027 balloons start generating & floating up
+      function resumeCanonAfterPull() {
+        canonPausedForPull = false;
+        if (!state.soundEnabled) return;
+        ensureAudio(true);
+        if (canonGain && audioCtx) {
+          const now = audioCtx.currentTime;
+          canonGain.gain.cancelScheduledValues(now);
+          canonGain.gain.setValueAtTime(0.0001, now);
+          canonGain.gain.linearRampToValueAtTime(1.0, now + 0.45);
+        }
+        startCanonBGM();
+      }
+
       function playChime(freq, startOffset, duration, gainPeak) {
-        const ac = ensureAudio();
+        const ac = ensureAudio(canonPausedForPull);
         if (!ac) return;
-        playMusicBoxNote(freq, startOffset, duration || 0.75, gainPeak || 0.085, false);
+        playMusicBoxNote(freq, startOffset, duration || 0.75, gainPeak || 0.085, false, sfxGain);
       }
 
+      // Original cute elastic rope-pull + crisp chime release (zero wind noise, Canon paused during pull!)
       function playPullSnapSound() {
-        // Soft D-major harp glissando flourish that blends smoothly with Canon in D
-        const notes = [NOTE.D5, NOTE.Fs5, NOTE.A5];
-        notes.forEach((f, idx) => playChime(f, idx * 0.08, 0.65, 0.075));
+        pauseCanonForPull();
+        const ac = ensureAudio(true);
+        if (!ac || !sfxGain) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.18);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.24);
+
+        playChime(880, 0.22, 0.45, 0.10);
+        playChime(1046.5, 0.30, 0.55, 0.085);
       }
 
+      // Original cute descending music-box glissando as bears tumble down (Canon remains paused until balloons rise)
       function playFallSound() {
-        // Gentle descending D-major shimmer
-        const notes = [NOTE.A5, NOTE.Fs5, NOTE.E5, NOTE.D5];
-        notes.forEach((f, idx) => playChime(f, idx * 0.12, 0.55, 0.055));
+        const notes = [783.99, 659.25, 587.33, 523.25, 440.0, 392.0];
+        notes.forEach((f, idx) => {
+          playChime(f, idx * 0.11, 0.48, 0.068);
+        });
       }
 
+      // Right when the 2027 balloons generate and float up, resume Canon smoothly!
       function playBalloonMelody() {
-        // Subtle uplifting D-major sparkle chord as 2027 balloons rise (Canon BGM keeps flowing underneath!)
-        const notes = [NOTE.D5, NOTE.Fs5, NOTE.A5, NOTE.D6];
-        notes.forEach((f, idx) => playChime(f, idx * 0.16, 1.1, 0.065));
+        resumeCanonAfterPull();
       }
 
       function playPopNote() {
-        // D-major pentatonic bell notes so tapping balloons harmonizes with Canon in D
         const dPentatonic = [NOTE.D5, NOTE.E5, NOTE.Fs5, NOTE.A5, NOTE.B5, NOTE.D6];
         const f = dPentatonic[Math.floor(Math.random() * dPentatonic.length)];
-        playChime(f, 0, 0.75, 0.09);
+        playChime(f, 0, 0.75, 0.085);
       }
 
-      // Auto-unlock Canon BGM on WeChat WebView when ready
+      // Auto-start Canon immediately on entry (including WeChat WeixinJSBridgeReady + getNetworkType unlock, with silent first-touch fallback)
+      function tryAutoStartCanon() {
+        if (!state.soundEnabled || canonPausedForPull) return;
+        try {
+          const ac = ensureAudio();
+          if (ac && ac.state === "suspended" && typeof ac.resume === "function") {
+            ac.resume().then(() => {
+              if (!canonRunning && !canonPausedForPull && state.soundEnabled) startCanonBGM();
+            }).catch(() => {});
+          }
+        } catch (e) {}
+      }
+
       document.addEventListener("WeixinJSBridgeReady", () => {
-        if (state.soundEnabled) ensureAudio();
+        tryAutoStartCanon();
+        if (window.WeixinJSBridge && typeof window.WeixinJSBridge.invoke === "function") {
+          try {
+            window.WeixinJSBridge.invoke("getNetworkType", {}, () => {
+              tryAutoStartCanon();
+            });
+          } catch (e) {}
+        }
       }, false);
+
+      document.addEventListener("DOMContentLoaded", tryAutoStartCanon, { once: true });
+      ["pointerdown", "touchstart", "click", "keydown"].forEach((evt) => {
+        document.addEventListener(evt, tryAutoStartCanon, { once: true, passive: true });
+      });
 
       // --- Image Loading ---
       const images = {
@@ -1082,12 +1163,12 @@
           { digit: "7", targetX: 0.80, targetY: 0.19, r: 0.122, wash: "#F6EFFB", color: "#CFB9E8", rim: "#B094D4", textColor: "#FFFDF9", bow: "#AC8FCE", delay: 0.38, isHero: true }
         ];
 
-        // Airy pearl-pastel ins accent balloons (left 3 shifted downward to balance lower-left space without touching text box!)
+        // Airy pearl-pastel ins accent balloons with 4 hand-painted blessing tags: 好运 / 健康 / 幸福 / 发财
         const accentDefs = [
-          { targetX: 0.15, targetY: 0.55, r: 0.068, wash: "#FFFBF2", color: "#F4E2C6", rim: "#E2C8A0", delay: 0.30, hasMiniTag: true },
-          { targetX: 0.32, targetY: 0.48, r: 0.063, wash: "#FDECF0", color: "#F5BCC9", rim: "#E59AAA", delay: 0.44 },
-          { targetX: 0.49, targetY: 0.56, r: 0.066, wash: "#EBF7F0", color: "#B5DEC9", rim: "#8EC4A8", delay: 0.52 },
-          { targetX: 0.89, targetY: 0.36, r: 0.060, wash: "#FFF2E8", color: "#F5C8A8", rim: "#E4A882", delay: 0.24 },
+          { targetX: 0.15, targetY: 0.55, r: 0.068, wash: "#FFFBF2", color: "#F4E2C6", rim: "#E2C8A0", delay: 0.30, miniTag: { text: "好运", bg: "rgba(220, 234, 222, 0.93)", border: "rgba(154, 190, 162, 0.62)", tilt: -0.14 } },
+          { targetX: 0.32, targetY: 0.48, r: 0.063, wash: "#FDECF0", color: "#F5BCC9", rim: "#E59AAA", delay: 0.44, miniTag: { text: "健康", bg: "rgba(222, 236, 246, 0.93)", border: "rgba(154, 188, 214, 0.62)", tilt: 0.10 } },
+          { targetX: 0.49, targetY: 0.56, r: 0.066, wash: "#EBF7F0", color: "#B5DEC9", rim: "#8EC4A8", delay: 0.52, miniTag: { text: "幸福", bg: "rgba(249, 233, 231, 0.93)", border: "rgba(221, 166, 160, 0.62)", tilt: -0.09 } },
+          { targetX: 0.89, targetY: 0.36, r: 0.060, wash: "#FFF2E8", color: "#F5C8A8", rim: "#E4A882", delay: 0.24, miniTag: { text: "发财", bg: "rgba(251, 241, 214, 0.94)", border: "rgba(222, 190, 120, 0.65)", tilt: 0.11 } },
           { targetX: 0.17, targetY: 0.12, r: 0.054, wash: "#EAF4FC", color: "#BBD9EE", rim: "#96BEDA", delay: 0.58 },
           { targetX: 0.67, targetY: 0.10, r: 0.052, wash: "#FDEAE6", color: "#F4B8B0", rim: "#E3968C", delay: 0.64 },
           // Carrier balloon lifted cleanly higher so bear_6 sits 100% ABOVE the bottom blessing card!
@@ -1099,7 +1180,7 @@
           id: i,
           digit: d.digit || "",
           isHero: !!d.isHero,
-          hasMiniTag: !!d.hasMiniTag,
+          miniTag: d.miniTag || null,
           targetX: d.targetX * W,
           targetY: d.targetY * H,
           x: d.targetX * W + (Math.random() - 0.5) * 26,
@@ -1162,6 +1243,9 @@
         blessingOverlay.classList.remove("visible");
         pullHotspot.classList.remove("hidden");
         preBanner.classList.remove("hidden");
+        if (canonPausedForPull && state.soundEnabled) {
+          resumeCanonAfterPull();
+        }
       }
 
       // --- Drawing Helpers ---
@@ -1203,15 +1287,15 @@
         ctx.lineCap = "round";
         ctx.stroke();
 
-        // Cute mini sage-green watercolor paper tag echoing the original painting, floating neatly above the blessing card
-        if (b.hasMiniTag) {
+        // Cute mini watercolor paper tags (好运 / 健康 / 幸福 / 发财) echoing the original painting
+        if (b.miniTag) {
           const tagX = cx + wave1 * 0.45;
           const tagY = startY + stringLen + 11;
           ctx.save();
           ctx.translate(tagX, tagY);
-          ctx.rotate(Math.sin(t * 1.8 + b.swayOffset) * 0.12 - 0.14);
-          ctx.fillStyle = "rgba(220, 234, 222, 0.92)";
-          ctx.strokeStyle = "rgba(154, 190, 162, 0.58)";
+          ctx.rotate(Math.sin(t * 1.8 + b.swayOffset) * 0.11 + b.miniTag.tilt);
+          ctx.fillStyle = b.miniTag.bg;
+          ctx.strokeStyle = b.miniTag.border;
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           if (typeof ctx.roundRect === "function") {
@@ -1239,7 +1323,7 @@
           ctx.fillStyle = "#66564B";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText("好运", 0, 7);
+          ctx.fillText(b.miniTag.text, 0, 7);
           ctx.restore();
         }
         ctx.restore();
@@ -1989,6 +2073,7 @@
         parseInitialUrlMode();
         resizeCanvas();
         applyCopyToDOM();
+        tryAutoStartCanon();
         if (animFrameId) cancelAnimationFrame(animFrameId);
         animFrameId = requestAnimationFrame(tick);
       };
