@@ -908,7 +908,11 @@
       }
 
       function tickCanonStep() {
-        if (!state.soundEnabled || canonPausedForPull || !audioCtx || audioCtx.state !== "running") return;
+        if (!state.soundEnabled || canonPausedForPull || !audioCtx) return;
+        if (audioCtx.state !== "running") {
+          audioCtx.resume().catch(() => {});
+          return;
+        }
         const stepInCycle = canonStep % 64;
         const chordIdx = Math.floor((stepInCycle % 32) / 4);
         const subStep = stepInCycle % 4;
@@ -1028,20 +1032,59 @@
         playChime(f, 0, 0.75, 0.085);
       }
 
-      // Auto-start Canon immediately on entry (including WeChat WeixinJSBridgeReady + getNetworkType unlock, with silent first-touch fallback)
-      function tryAutoStartCanon() {
-        if (!state.soundEnabled || canonPausedForPull || state.isDragging || state.phase === "pulling" || state.phase === "falling") return;
+      // Tiny 44-byte silent WAV data URI to unlock iOS/Android WeChat media playback session reliably
+      const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      let silentAudioEl = null;
+      let audioUnlocked = false;
+
+      function unlockAudioEngine(allowStartCanon) {
+        if (!state.soundEnabled) return;
         try {
-          const ac = ensureAudio();
-          if (ac && ac.state === "suspended" && typeof ac.resume === "function") {
-            ac.resume().then(() => {
-              if (!canonRunning && !canonPausedForPull && state.soundEnabled) startCanonBGM();
-            }).catch(() => {});
+          // 1. Unlock HTML5 media session (crucial for iOS WeChat WebView & hardware mute-switch routing)
+          if (!silentAudioEl) {
+            silentAudioEl = new Audio(SILENT_WAV);
+            silentAudioEl.setAttribute("playsinline", "");
+            silentAudioEl.setAttribute("webkit-playsinline", "");
+            silentAudioEl.volume = 0.01;
+          }
+          const p = silentAudioEl.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+
+          // 2. Create & resume Web Audio Context + play 1-sample silent buffer (forces iOS WebKit to 'running')
+          const ac = ensureAudio(true);
+          if (ac) {
+            if (ac.state === "suspended" && typeof ac.resume === "function") {
+              ac.resume().then(() => {
+                audioUnlocked = true;
+                if (allowStartCanon && !canonRunning && !canonPausedForPull && state.soundEnabled && state.phase !== "pulling" && state.phase !== "falling") {
+                  startCanonBGM();
+                }
+              }).catch(() => {});
+            }
+            try {
+              const buf = ac.createBuffer(1, 1, 22050);
+              const srcNode = ac.createBufferSource();
+              srcNode.buffer = buf;
+              srcNode.connect(ac.destination);
+              srcNode.start(0);
+            } catch (e) {}
+            if (ac.state === "running") {
+              audioUnlocked = true;
+              if (allowStartCanon && !canonRunning && !canonPausedForPull && state.soundEnabled && state.phase !== "pulling" && state.phase !== "falling") {
+                startCanonBGM();
+              }
+            }
           }
         } catch (e) {}
       }
 
-      document.addEventListener("WeixinJSBridgeReady", () => {
+      function tryAutoStartCanon() {
+        if (!state.soundEnabled || canonPausedForPull || state.isDragging || state.phase === "pulling" || state.phase === "falling") return;
+        unlockAudioEngine(true);
+      }
+
+      // WeChat built-in browser auto-unlock hook
+      function onWeChatReady() {
         tryAutoStartCanon();
         if (window.WeixinJSBridge && typeof window.WeixinJSBridge.invoke === "function") {
           try {
@@ -1050,11 +1093,24 @@
             });
           } catch (e) {}
         }
-      }, false);
+      }
+      document.addEventListener("WeixinJSBridgeReady", onWeChatReady, false);
+      if (window.WeixinJSBridge) onWeChatReady();
 
       document.addEventListener("DOMContentLoaded", tryAutoStartCanon, { once: true });
-      ["pointerdown", "touchstart", "click", "keydown"].forEach((evt) => {
-        document.addEventListener(evt, tryAutoStartCanon, { once: true, passive: true });
+
+      // Keep listening on touchend/click/pointerup until audioCtx is genuinely 'running' (fixes iOS WeChat silence!)
+      function onAnyGestureUnlock() {
+        if (!state.soundEnabled) return;
+        const canStartCanon = !canonPausedForPull && !state.isDragging && state.phase !== "pulling" && state.phase !== "falling";
+        if (!audioUnlocked || !audioCtx || audioCtx.state !== "running") {
+          unlockAudioEngine(canStartCanon);
+        } else if (canStartCanon && !canonRunning) {
+          startCanonBGM();
+        }
+      }
+      ["touchstart", "touchend", "click", "pointerup", "keydown"].forEach((evt) => {
+        document.addEventListener(evt, onAnyGestureUnlock, { passive: true });
       });
 
       // --- Image Loading ---
@@ -1796,6 +1852,7 @@
       function handlePointerUp() {
         if (!state.isDragging || state.phase !== "idle") return;
         state.isDragging = false;
+        unlockAudioEngine(false);
         triggerPull();
       }
 
