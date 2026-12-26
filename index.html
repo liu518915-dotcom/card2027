@@ -713,13 +713,10 @@
       </div>
       <div class="qr-card-wrap">
         <img class="qr-card-img" id="shareQrImg" alt="2027 跨年小熊专属贺卡二维码" />
-        <div class="qr-hint" id="qrHintText">长按上方二维码保存或发给微信好友，扫码即看 🧸</div>
+        <div class="qr-hint" id="qrHintText">长按上方二维码保存，发给微信好友，扫码即看 🧸</div>
       </div>
-      <div class="share-link-box" id="shareLinkBox" tabindex="0"></div>
-      <div class="modal-actions">
+      <div class="modal-actions" style="justify-content: center;">
         <button class="btn-secondary" id="btnPreviewRecipient" type="button">预览视角</button>
-        <button class="btn-secondary" id="btnCopyShareLink" type="button">复制链接</button>
-        <button class="btn-primary" id="btnDownloadQr" type="button">保存二维码</button>
       </div>
     </div>
   </div>
@@ -782,11 +779,8 @@
       const creatorOnlyEls = document.querySelectorAll(".creator-only");
       const shareModal = document.getElementById("shareModal");
       const btnShareClose = document.getElementById("btnShareClose");
-      const shareLinkBox = document.getElementById("shareLinkBox");
       const shareQrImg = document.getElementById("shareQrImg");
       const qrHintText = document.getElementById("qrHintText");
-      const btnCopyShareLink = document.getElementById("btnCopyShareLink");
-      const btnDownloadQr = document.getElementById("btnDownloadQr");
       const btnPreviewRecipient = document.getElementById("btnPreviewRecipient");
       const previewBar = document.getElementById("previewBar");
       const btnExitPreview = document.getElementById("btnExitPreview");
@@ -2169,7 +2163,6 @@
 
       function openShareModal() {
         const url = buildShareUrl();
-        shareLinkBox.textContent = url;
         shareModal.classList.add("open");
         shareModal.setAttribute("aria-hidden", "false");
 
@@ -2178,7 +2171,7 @@
           if (qrDataUrl) {
             shareQrImg.src = qrDataUrl;
             shareQrImg.style.display = "block";
-            qrHintText.textContent = "长按上方二维码保存或发给微信好友，扫码即看 🧸";
+            qrHintText.textContent = "长按上方二维码保存，发给微信好友，扫码即看 🧸";
             return;
           }
         }
@@ -2191,11 +2184,11 @@
             if (qrDataUrl) {
               shareQrImg.src = qrDataUrl;
               shareQrImg.style.display = "block";
-              qrHintText.textContent = "长按上方二维码保存或发给微信好友，扫码即看 🧸";
+              qrHintText.textContent = "长按上方二维码保存，发给微信好友，扫码即看 🧸";
               return;
             }
           }
-          qrHintText.textContent = "当前网络暂未加载二维码组件，可直接点击下方「复制链接」分享";
+          qrHintText.textContent = "网络稍慢，请关闭弹窗后重试生成二维码";
         });
       }
 
@@ -2226,30 +2219,7 @@
         if (e.target === shareModal) closeShareModal();
       });
 
-      btnCopyShareLink.addEventListener("click", () => {
-        const url = shareLinkBox.textContent.trim();
-        copyTextSafe(url).then(() => {
-          showToast("专属链接已复制，快发给微信好友吧 ✨");
-        });
-      });
 
-      btnDownloadQr.addEventListener("click", () => {
-        if (!shareQrImg.src || shareQrImg.style.display === "none") {
-          showToast("二维码暂未就绪，请先复制链接分享");
-          return;
-        }
-        try {
-          const a = document.createElement("a");
-          a.href = shareQrImg.src;
-          a.download = "2027跨年小熊贺卡二维码.png";
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          showToast("二维码卡片已开始保存（微信内也可长按图片保存）✨");
-        } catch (e) {
-          showToast("请直接长按上方二维码图片保存发送 ✨");
-        }
-      });
 
       btnPreviewRecipient.addEventListener("click", () => {
         closeShareModal();
