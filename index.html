@@ -627,6 +627,19 @@
         font-size: 10.5px;
       }
     }
+
+    .blessing-paper {
+      background: rgba(255, 252, 247, 0.93) !important;
+      border: 1px solid rgba(226, 186, 174, 0.38) !important;
+      border-radius: 20px !important;
+      box-shadow: 0 10px 26px rgba(132, 102, 84, 0.08), 0 2px 6px rgba(132, 102, 84, 0.04) !important;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .blessing-footer {
+      white-space: nowrap;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
@@ -1229,10 +1242,10 @@
         state.blessingShown = false;
         // Dreamy Korean ins-style cream-pastel watercolor palette (蜜桃奶霜 / 奶油鹅黄 / 晴空奶蓝 / 香芋奶紫)
         const heroDefs = [
-          { digit: "2", targetX: 0.20, targetY: 0.240, r: 0.118, wash: "#FDEAE6", color: "#F2B2A8", rim: "#E29086", textColor: "#FFFDF9", bow: "#E48D84", delay: 0.05, isHero: true },
-          { digit: "0", targetX: 0.40, targetY: 0.185, r: 0.120, wash: "#FFFCEB", color: "#F6DF9F", rim: "#E5C26E", textColor: "#7E5D42", bow: "#DFB562", delay: 0.16, isHero: true },
-          { digit: "2", targetX: 0.60, targetY: 0.225, r: 0.118, wash: "#EEF7FD", color: "#B2D4EC", rim: "#8AB6D6", textColor: "#FFFDF9", bow: "#86B0CE", delay: 0.27, isHero: true },
-          { digit: "7", targetX: 0.80, targetY: 0.180, r: 0.120, wash: "#F6EFFB", color: "#CFB9E8", rim: "#B094D4", textColor: "#FFFDF9", bow: "#AC8FCE", delay: 0.38, isHero: true }
+          { digit: "2", targetX: 0.195, targetY: 0.250, r: 0.124, wash: "#FDEAE6", color: "#F2B2A8", rim: "#E29086", textColor: "#FFFDF9", bow: "#E48D84", delay: 0.05, isHero: true },
+          { digit: "0", targetX: 0.395, targetY: 0.195, r: 0.126, wash: "#FFFCEB", color: "#F6DF9F", rim: "#E5C26E", textColor: "#7E5D42", bow: "#DFB562", delay: 0.16, isHero: true },
+          { digit: "2", targetX: 0.600, targetY: 0.235, r: 0.124, wash: "#EEF7FD", color: "#B2D4EC", rim: "#8AB6D6", textColor: "#FFFDF9", bow: "#86B0CE", delay: 0.27, isHero: true },
+          { digit: "7", targetX: 0.805, targetY: 0.190, r: 0.126, wash: "#F6EFFB", color: "#CFB9E8", rim: "#B094D4", textColor: "#FFFDF9", bow: "#AC8FCE", delay: 0.38, isHero: true }
         ];
 
         // Airy pearl-pastel ins accent balloons with 4 hand-painted blessing tags: 好运 / 健康 / 幸福 / 发财
@@ -1243,20 +1256,20 @@
         const calcTagY = (rRatio, gapAboveCard) => {
           const rPx = rRatio * W;
           const tagDrop = rPx * 1.07 + 3 + rPx * 0.85 + 27;
-          return Math.max(0.32 * H, cardTop - gapAboveCard - tagDrop) / H;
+          return Math.max(0.34 * H, cardTop - gapAboveCard - tagDrop) / H;
         };
-        const bearR = 0.075 * W;
-        const bearDrop = bearR * 1.07 + 3 + H * 0.055 + H * 0.155;
-        const bearTargetY = Math.max(0.34 * H, cardTop - 6 - bearDrop) / H;
+        const bearR = 0.078 * W;
+        const bearDrop = bearR * 1.07 + 3 + H * 0.052 + H * 0.162;
+        const bearTargetY = Math.max(0.35 * H, cardTop - 10 - bearDrop) / H;
 
         const accentDefs = [
-          { targetX: 0.15, targetY: calcTagY(0.067, 10), r: 0.067, wash: "#FFFBF2", color: "#F4E2C6", rim: "#E2C8A0", delay: 0.30, anchorGap: 10, miniTag: { text: "好运", bg: "rgba(220, 234, 222, 0.93)", border: "rgba(154, 190, 162, 0.62)", tilt: -0.14 } },
-          { targetX: 0.32, targetY: calcTagY(0.062, 54), r: 0.062, wash: "#FDECF0", color: "#F5BCC9", rim: "#E59AAA", delay: 0.44, anchorGap: 54, miniTag: { text: "健康", bg: "rgba(222, 236, 246, 0.93)", border: "rgba(154, 188, 214, 0.62)", tilt: 0.10 } },
-          { targetX: 0.49, targetY: calcTagY(0.065, 8),  r: 0.065, wash: "#EBF7F0", color: "#B5DEC9", rim: "#8EC4A8", delay: 0.52, anchorGap: 8,  miniTag: { text: "幸福", bg: "rgba(249, 233, 231, 0.93)", border: "rgba(221, 166, 160, 0.62)", tilt: -0.09 } },
-          { targetX: 0.89, targetY: Math.min(0.36, calcTagY(0.059, 108)), r: 0.059, wash: "#FFF2E8", color: "#F5C8A8", rim: "#E4A882", delay: 0.24, anchorGap: 108, miniTag: { text: "发财", bg: "rgba(251, 241, 214, 0.94)", border: "rgba(222, 190, 120, 0.65)", tilt: 0.11 } },
-          { targetX: 0.17, targetY: 0.115, r: 0.052, wash: "#EAF4FC", color: "#BBD9EE", rim: "#96BEDA", delay: 0.58 },
+          { targetX: 0.15, targetY: calcTagY(0.068, 22), r: 0.068, wash: "#FFFBF2", color: "#F4E2C6", rim: "#E2C8A0", delay: 0.30, anchorGap: 14, miniTag: { text: "好运", bg: "rgba(220, 234, 222, 0.93)", border: "rgba(154, 190, 162, 0.62)", tilt: -0.12 } },
+          { targetX: 0.34, targetY: calcTagY(0.065, 62), r: 0.065, wash: "#FDECF0", color: "#F5BCC9", rim: "#E59AAA", delay: 0.44, anchorGap: 48, miniTag: { text: "健康", bg: "rgba(222, 236, 246, 0.93)", border: "rgba(154, 188, 214, 0.62)", tilt: 0.09 } },
+          { targetX: 0.53, targetY: calcTagY(0.067, 24), r: 0.067, wash: "#EBF7F0", color: "#B5DEC9", rim: "#8EC4A8", delay: 0.52, anchorGap: 14, miniTag: { text: "幸福", bg: "rgba(249, 233, 231, 0.93)", border: "rgba(221, 166, 160, 0.62)", tilt: -0.08 } },
+          { targetX: 0.90, targetY: calcTagY(0.060, 128), r: 0.060, wash: "#FFF2E8", color: "#F5C8A8", rim: "#E4A882", delay: 0.24, anchorGap: 112, miniTag: { text: "发财", bg: "rgba(251, 241, 214, 0.94)", border: "rgba(222, 190, 120, 0.65)", tilt: 0.10 } },
+          { targetX: 0.17, targetY: 0.112, r: 0.052, wash: "#EAF4FC", color: "#BBD9EE", rim: "#96BEDA", delay: 0.58 },
           { targetX: 0.67, targetY: 0.098, r: 0.050, wash: "#FDEAE6", color: "#F4B8B0", rim: "#E3968C", delay: 0.64 },
-          { targetX: 0.76, targetY: bearTargetY, r: 0.075, wash: "#FDE9E6", color: "#F1ABA3", rim: "#DF8A80", bow: "#DF8A80", delay: 0.68, carriesBear: true }
+          { targetX: 0.74, targetY: bearTargetY, r: 0.076, wash: "#FDE9E6", color: "#F1ABA3", rim: "#DF8A80", bow: "#DF8A80", delay: 0.68, carriesBear: true }
         ];
 
         const allDefs = [...accentDefs, ...heroDefs];
@@ -1287,7 +1300,7 @@
 
         state.easterBear = {
           wiggle: 0,
-          x: 0.76 * W,
+          x: 0.74 * W,
           y: H + 240,
           w: W * 0.235,
           h: H * 0.181
