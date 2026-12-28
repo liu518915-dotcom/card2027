@@ -1236,15 +1236,27 @@
         ];
 
         // Airy pearl-pastel ins accent balloons with 4 hand-painted blessing tags: 好运 / 健康 / 幸福 / 发财
-        // Balanced golden spacing: cozy & full above the blessing card with zero overlap
+        // Snugly anchored relative to the actual top of #blessingOverlay -> NEVER too empty, NEVER overlapping!
+        const ovEl = document.getElementById("blessingOverlay");
+        const ovH = (ovEl && ovEl.offsetHeight > 0) ? ovEl.offsetHeight : H * 0.25;
+        const cardTop = H - ovH - 14;
+        const calcTagY = (rRatio, gapAboveCard) => {
+          const rPx = rRatio * W;
+          const tagDrop = rPx * 1.07 + 3 + rPx * 0.85 + 27;
+          return Math.max(0.32 * H, cardTop - gapAboveCard - tagDrop) / H;
+        };
+        const bearR = 0.075 * W;
+        const bearDrop = bearR * 1.07 + 3 + H * 0.055 + H * 0.155;
+        const bearTargetY = Math.max(0.34 * H, cardTop - 6 - bearDrop) / H;
+
         const accentDefs = [
-          { targetX: 0.15, targetY: 0.505, r: 0.067, wash: "#FFFBF2", color: "#F4E2C6", rim: "#E2C8A0", delay: 0.30, miniTag: { text: "好运", bg: "rgba(220, 234, 222, 0.93)", border: "rgba(154, 190, 162, 0.62)", tilt: -0.14 } },
-          { targetX: 0.32, targetY: 0.445, r: 0.062, wash: "#FDECF0", color: "#F5BCC9", rim: "#E59AAA", delay: 0.44, miniTag: { text: "健康", bg: "rgba(222, 236, 246, 0.93)", border: "rgba(154, 188, 214, 0.62)", tilt: 0.10 } },
-          { targetX: 0.49, targetY: 0.510, r: 0.065, wash: "#EBF7F0", color: "#B5DEC9", rim: "#8EC4A8", delay: 0.52, miniTag: { text: "幸福", bg: "rgba(249, 233, 231, 0.93)", border: "rgba(221, 166, 160, 0.62)", tilt: -0.09 } },
-          { targetX: 0.89, targetY: 0.350, r: 0.059, wash: "#FFF2E8", color: "#F5C8A8", rim: "#E4A882", delay: 0.24, miniTag: { text: "发财", bg: "rgba(251, 241, 214, 0.94)", border: "rgba(222, 190, 120, 0.65)", tilt: 0.11 } },
-          { targetX: 0.17, targetY: 0.112, r: 0.052, wash: "#EAF4FC", color: "#BBD9EE", rim: "#96BEDA", delay: 0.58 },
-          { targetX: 0.67, targetY: 0.095, r: 0.050, wash: "#FDEAE6", color: "#F4B8B0", rim: "#E3968C", delay: 0.64 },
-          { targetX: 0.76, targetY: 0.405, r: 0.075, wash: "#FDE9E6", color: "#F1ABA3", rim: "#DF8A80", bow: "#DF8A80", delay: 0.68, carriesBear: true }
+          { targetX: 0.15, targetY: calcTagY(0.067, 10), r: 0.067, wash: "#FFFBF2", color: "#F4E2C6", rim: "#E2C8A0", delay: 0.30, anchorGap: 10, miniTag: { text: "好运", bg: "rgba(220, 234, 222, 0.93)", border: "rgba(154, 190, 162, 0.62)", tilt: -0.14 } },
+          { targetX: 0.32, targetY: calcTagY(0.062, 54), r: 0.062, wash: "#FDECF0", color: "#F5BCC9", rim: "#E59AAA", delay: 0.44, anchorGap: 54, miniTag: { text: "健康", bg: "rgba(222, 236, 246, 0.93)", border: "rgba(154, 188, 214, 0.62)", tilt: 0.10 } },
+          { targetX: 0.49, targetY: calcTagY(0.065, 8),  r: 0.065, wash: "#EBF7F0", color: "#B5DEC9", rim: "#8EC4A8", delay: 0.52, anchorGap: 8,  miniTag: { text: "幸福", bg: "rgba(249, 233, 231, 0.93)", border: "rgba(221, 166, 160, 0.62)", tilt: -0.09 } },
+          { targetX: 0.89, targetY: Math.min(0.36, calcTagY(0.059, 108)), r: 0.059, wash: "#FFF2E8", color: "#F5C8A8", rim: "#E4A882", delay: 0.24, anchorGap: 108, miniTag: { text: "发财", bg: "rgba(251, 241, 214, 0.94)", border: "rgba(222, 190, 120, 0.65)", tilt: 0.11 } },
+          { targetX: 0.17, targetY: 0.115, r: 0.052, wash: "#EAF4FC", color: "#BBD9EE", rim: "#96BEDA", delay: 0.58 },
+          { targetX: 0.67, targetY: 0.098, r: 0.050, wash: "#FDEAE6", color: "#F4B8B0", rim: "#E3968C", delay: 0.64 },
+          { targetX: 0.76, targetY: bearTargetY, r: 0.075, wash: "#FDE9E6", color: "#F1ABA3", rim: "#DF8A80", bow: "#DF8A80", delay: 0.68, carriesBear: true }
         ];
 
         const allDefs = [...accentDefs, ...heroDefs];
@@ -1253,6 +1265,7 @@
           digit: d.digit || "",
           isHero: !!d.isHero,
           miniTag: d.miniTag || null,
+          anchorGap: d.anchorGap || 0,
           targetX: d.targetX * W,
           targetY: d.targetY * H,
           x: d.targetX * W + (Math.random() - 0.5) * 26,
@@ -1343,8 +1356,8 @@
         if (b.miniTag && state.blessingShown) {
           const ov = document.getElementById("blessingOverlay");
           if (ov && ov.offsetHeight > 0) {
-            const safeBottom = H - ov.offsetHeight - 16;
-            const maxCy = safeBottom - (b.r * 1.07 + 3 + b.r * 0.82 + 32);
+            const safeBottom = H - ov.offsetHeight - 14 - Math.min(b.anchorGap || 8, 10);
+            const maxCy = safeBottom - (b.r * 1.07 + 3 + b.r * 0.85 + 27);
             if (cy > maxCy) cy = maxCy;
           }
         }
@@ -1354,7 +1367,7 @@
         // Short, dainty curled strings for accent balloons; neat balanced strings for 2027 & carrier balloon
         ctx.save();
         ctx.beginPath();
-        const stringLen = b.carriesBear ? H * 0.055 : (b.isHero ? b.r * 1.42 : b.r * 0.82);
+        const stringLen = b.carriesBear ? H * 0.055 : (b.isHero ? b.r * 1.42 : b.r * 0.85);
         const startY = cy + ry + 3;
         ctx.moveTo(cx, startY);
         const wave1 = Math.sin(t * 2.1 + b.swayOffset) * (b.isHero ? 6.5 : 4.5);
